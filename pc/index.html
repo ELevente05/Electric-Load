@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>SZEngine · Discharge station</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="identity">
+      <div class="brand">
+        <svg width="276" height="44" viewBox="0 0 1455 220" role="img" aria-label="SZEngine">
+          <g fill="#e21b24" transform="translate(-51 -97.4) scale(3.4)">
+            <path d="M27 30H75.5L85 46.5 68.5 61 56 39.5Z"/>
+            <path d="M25 31.5 45 38 33.5 58.5 40 91 15 47.5Z"/>
+            <path d="M38 70.5H58L84 49.5 60 92H42.5Z"/>
+          </g>
+          <g fill="#ffffff" transform="translate(227 -1)">
+            <path d="M53 183 69 154.2H161.5L172.6 133.5H81.3L123.7 59.2H403L363.4 133.5H266.6L255 154.2H512.5L564.7 59.2H609.6L662.5 152.2 713.6 59.2H898.4L880.5 92.2H730.7L680.7 183H642.2L587 86.7 534.2 183H201L245.4 102H340.3L345.3 92.2H142.2L137 102H230.3L185.6 183Z"/>
+            <path d="M418.2 59.2H550.2L531.8 92.2H400.5ZM395.1 102H502.8L485.9 133.5H378Z"/>
+            <path d="M740.3 102H874.8L830.2 183H695.9L711.6 154.2H801.4L812.5 133.5H723Z"/>
+            <path d="M924.6 39H964L958.2 49.2H919ZM845.4 183 913.2 59.2H956.7L1011.4 155 1064 59.2H1228.1L1185.6 133.5H1073.1L1090.6 102H1165.5L1171.2 92.2H1080.7L1031.2 183H992.7L937.6 86.1 883.5 183ZM1061.4 154.2H1173.6L1157.2 183H1046Z"/>
+          </g>
+        </svg>
+      </div>
+      <div class="subtitle">Formula Student<br>Battery testing</div>
+    </div>
+    <span class="space"></span>
+    <span id="link" class="pill">Offline</span>
+    <button id="demo">Try demo</button>
+    <button id="connect" class="primary">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3v6m8-6v6M5 9h14v2a7 7 0 0 1-14 0zm7 9v4"/></svg>
+      <span>Connect USB</span>
+    </button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="heading">
+    <div>
+      <div class="eyebrow">Electric load <b>/</b> ESP32-S3</div>
+      <h1>Discharge station</h1>
+    </div>
+    <div class="recorder">
+      <span id="state" class="pill">Offline</span>
+      <span id="file">No samples</span>
+    </div>
+  </div>
+  <div class="tools">
+    <nav aria-label="Station views">
+      <button data-view="bench" aria-pressed="true">Overview</button>
+      <button data-view="sensors" aria-pressed="false">Hardware &amp; faults</button>
+      <button data-view="log" aria-pressed="false">Session log</button>
+    </nav>
+    <span class="space"></span>
+    <a id="download" href="/samples.csv" download hidden>↓ Export CSV</a>
+    <button id="stop" disabled>■ Stop</button>
+  </div>
+  <div id="notice" role="status">Select the CP2102 port or try an offline simulation.</div>
+  <div id="error" role="alert" hidden></div>
+
+  <section id="bench">
+    <div class="strip" id="summary"></div>
+    <div class="meters" id="meters"></div>
+    <div class="grid">
+      <article id="control">
+        <div class="row"><h2>Test plan</h2><small>SIM ONLY</small></div>
+        <form id="plan">
+          <fieldset id="fields">
+            <label class="wide">Mode
+              <select id="mode">
+                <option value="CC">CC · Constant current</option>
+                <option value="CP">CP · Constant power</option>
+                <option value="CV">CV · Constant voltage</option>
+                <option value="Profile">Profile · Dynamic current</option>
+              </select>
+            </label>
+            <label data-for="CC CV" id="currentLabel"><span>Current (A)</span>
+              <input id="current_a" type="number" step="any" min=".001" max="5" value="2.6" required>
+            </label>
+            <label data-for="CP">Power (W)
+              <input id="power_w" type="number" step="any" min=".01" max="12.5" value="8" required>
+            </label>
+            <label data-for="CV">Target (V)
+              <input id="target_v" type="number" min="2.5" max="4.2" step="any" value="3.8" required>
+            </label>
+            <label data-for="CV">Taper (A)
+              <input id="taper_a" type="number" step="any" min=".001" value="0.1" required>
+            </label>
+            <label data-for="CV">Taper hold (s)
+              <input id="hold_s" type="number" step=".1" min=".1" max="86400" value="5" required>
+            </label>
+            <div class="wide" data-for="Profile">
+              <div class="row"><label for="upload">Current profile</label><a href="/example.xlsx" download>Example .xlsx</a></div>
+              <input id="upload" type="file" accept=".xlsx">
+              <div id="preview" class="hint">Use current_A and duration_s on the active sheet.</div>
+            </div>
+            <label>Minimum (V)
+              <input id="cutoff_v" type="number" step="any" min="2.5" max="4.19" value="3.0" required>
+            </label>
+            <label>Capacity limit (mAh)
+              <input id="capacity_mah" type="number" step="any" min=".01" max="2600" value="2400" required>
+            </label>
+            <label>Time limit (s)
+              <input id="duration_s" type="number" step=".1" min=".1" max="86400" value="3600" required>
+            </label>
+          </fieldset>
+          <div class="actions">
+            <button type="submit" id="arm" disabled>Arm simulation</button>
+            <button type="button" class="primary" id="start" disabled>▶ Start</button>
+            <button type="button" id="clear" hidden>Clear fault</button>
+          </div>
+        </form>
+        <p class="hint" id="limits">Virtual cell · 2.6 Ah · 5 A continuous · 10 A for up to 3 s</p>
+      </article>
+      <article id="monitor" hidden>
+        <div class="row"><h2>USB monitor</h2><small>READ ONLY</small></div>
+        <div id="boardSummary"></div>
+        <p class="hint">Voltages are measured at the MCU pins. GPIO1 is a command readback. The terminal voltage and current are unverified.</p>
+        <button id="inspect">View hardware &amp; faults →</button>
+      </article>
+      <article class="chart">
+        <div class="row"><h2 id="chartName">Discharge trace</h2>
+          <select aria-label="Trace signal" id="signal"></select>
+        </div>
+        <canvas id="trace" aria-label="Trace with elapsed time in seconds"></canvas>
+        <div class="row legend"><span id="legend"></span><span id="window">Last 30 s</span></div>
+        <div id="stats" class="stats"></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="sensors" hidden>
+    <div class="grid hardware">
+      <article>
+        <div class="row"><h2>Analog inputs</h2><small>ADC · mV</small></div>
+        <div class="scroll"><table>
+          <thead><tr><th>Signal</th><th>GPIO</th><th>At pin</th><th>Nominal source</th></tr></thead>
+          <tbody id="analog"></tbody>
+        </table></div>
+        <p class="hint">Source estimates use the schematic’s 51 kΩ / 10 kΩ dividers. Values near the ADC rails may be clipped. TS2 and TS3 follow the PCB labels.</p>
+      </article>
+      <article>
+        <h2>Device &amp; interlocks</h2>
+        <div id="health"></div>
+        <p class="hint">Monitor firmware requests FLT_ESP high and RELAY_D low. It cannot confirm contact position or switch off a passive circuit. Verify on the bench with the load disconnected.</p>
+      </article>
+    </div>
+  </section>
+  <section id="log" hidden>
+    <article>
+      <div class="row"><h2>Recent samples</h2><small id="run">No run</small></div>
+      <p class="hint">Latest 100 readings. Full runs are saved in your home folder under DischargeStation/runs with settings.json and samples.csv.</p>
+      <div class="scroll"><table><thead id="columns"></thead><tbody id="samples"></tbody></table></div>
+    </article>
+  </section>
+  <footer>
+    <span id="firmware">No device</span><span id="calibration">Calibration —</span>
+    <span>115200 baud · 8N1</span><span>Protocol 1 · 10 Hz</span>
+  </footer>
+</main>
+<dialog id="usb">
+  <div class="row"><h2>Connect USB</h2><button id="cancel" aria-label="Close">✕</button></div>
+  <p>Disconnect the load before opening the CP2102 port. Opening it can reset the board. Monitoring starts a CSV log automatically.</p>
+  <label for="ports">Serial port</label><select id="ports"></select>
+  <div class="actions"><button id="refresh">Refresh</button><button id="open" class="primary">Open monitor</button></div>
+</dialog>
+</body>
+</html>
